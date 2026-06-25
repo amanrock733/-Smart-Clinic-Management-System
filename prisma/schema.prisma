@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  phone     String   @default("")
+  role      String   @default("patient") // patient, doctor, admin
+  avatar    String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  doctor      Doctor?
+  patient     Patient?
+  appointments Appointment[] @relation("PatientAppointments")
+}
+
+model Doctor {
+  id           String @id @default(cuid())
+  userId       String @unique
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   String @default("General")
+  qualification String @default("MBBS")
+  experience   Int    @default(5)
+  fees         Float  @default(500)
+  availability String @default("Mon-Fri 9:00-17:00")
+  rating       Float  @default(4.5)
+  bio          String @default("")
+  active       Boolean @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  appointments Appointment[] @relation("DoctorAppointments")
+  prescriptions Prescription[]
+}
+
+model Patient {
+  id         String @id @default(cuid())
+  userId     String @unique
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gender     String @default("")
+  age        Int    @default(0)
+  bloodGroup String @default("")
+  address    String @default("")
+  allergies  String @default("")
+  pastDiseases String @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  prescriptions Prescription[]
+}
+
+model Appointment {
+  id         String   @id @default(cuid())
+  patientId  String
+  doctorId   String
+  date       String
+  time       String
+  status     String   @default("pending") // pending, completed, cancelled, approved
+  problem    String   @default("")
+  department String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  patient     User      @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor      Doctor    @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: Cascade)
+  prescription Prescription?
+}
+
+model Prescription {
+  id            String   @id @default(cuid())
+  appointmentId String   @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patientId     String
+  doctorId      String
+  medicines     String   @default("[]") // JSON string of medicines array
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("info") // info, success, warning, error
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
