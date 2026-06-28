@@ -18,7 +18,8 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isDemoLoading, setIsDemoLoading] = useState(false);
+  const [isDemoPatientLoading, setIsDemoPatientLoading] = useState(false);
+  const [isDemoDoctorLoading, setIsDemoDoctorLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -68,13 +69,19 @@ export function LoginForm() {
     }
   };
 
-  const handleDemoLogin = async () => {
+  const handleDemoLogin = async (role: 'patient' | 'doctor') => {
     setError('');
-    setIsDemoLoading(true);
+    if (role === 'doctor') {
+      setIsDemoDoctorLoading(true);
+    } else {
+      setIsDemoPatientLoading(true);
+    }
 
     try {
       const res = await fetch('/api/auth/demo', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role }),
       });
 
       const data = await res.json();
@@ -91,10 +98,10 @@ export function LoginForm() {
         description: `Logged in as ${data.user.name}`,
       });
 
-      const role = data.user.role;
-      if (role === 'admin') {
+      const userRole = data.user.role;
+      if (userRole === 'admin') {
         navigateTo('admin-dashboard');
-      } else if (role === 'doctor') {
+      } else if (userRole === 'doctor') {
         navigateTo('doctor-dashboard');
       } else {
         navigateTo('patient-dashboard');
@@ -102,7 +109,11 @@ export function LoginForm() {
     } catch {
       setError('Something went wrong with Demo Login.');
     } finally {
-      setIsDemoLoading(false);
+      if (role === 'doctor') {
+        setIsDemoDoctorLoading(false);
+      } else {
+        setIsDemoPatientLoading(false);
+      }
     }
   };
 
@@ -261,26 +272,44 @@ export function LoginForm() {
 
             {/* Demo credentials hint */}
             <div className="w-full space-y-2 mt-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 transition-all"
-                onClick={handleDemoLogin}
-                disabled={isDemoLoading || isLoading}
-              >
-                {isDemoLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Demo Login...
-                  </>
-                ) : (
-                  'Quick Demo Login'
-                )}
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 transition-all"
+                  onClick={() => handleDemoLogin('patient')}
+                  disabled={isDemoPatientLoading || isDemoDoctorLoading || isLoading}
+                >
+                  {isDemoPatientLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Loading...
+                    </>
+                  ) : (
+                    'Demo as Patient'
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full border-teal-200 text-teal-700 hover:bg-teal-50 hover:text-teal-800 transition-all"
+                  onClick={() => handleDemoLogin('doctor')}
+                  disabled={isDemoPatientLoading || isDemoDoctorLoading || isLoading}
+                >
+                  {isDemoDoctorLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Loading...
+                    </>
+                  ) : (
+                    'Demo as Doctor'
+                  )}
+                </Button>
+              </div>
               <div className="w-full p-3 rounded-lg bg-emerald-50/80 border border-emerald-100">
                 <p className="text-xs text-emerald-700/70 text-center">
                   <span className="font-semibold text-emerald-700">Manual Demo:</span>{' '}
-                  aman@medicare.com / patient123
+                  aman@medicare.com or sharma@medicare.com
                 </p>
               </div>
             </div>
