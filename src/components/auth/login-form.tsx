@@ -18,6 +18,7 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDemoLoading, setIsDemoLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -64,6 +65,44 @@ export function LoginForm() {
       setError('Something went wrong. Please try again.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setError('');
+    setIsDemoLoading(true);
+
+    try {
+      const res = await fetch('/api/auth/demo', {
+        method: 'POST',
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || 'Demo Login failed');
+        return;
+      }
+
+      login(data.user, data.token);
+
+      toast({
+        title: 'Demo Mode Active',
+        description: `Logged in as ${data.user.name}`,
+      });
+
+      const role = data.user.role;
+      if (role === 'admin') {
+        navigateTo('admin-dashboard');
+      } else if (role === 'doctor') {
+        navigateTo('doctor-dashboard');
+      } else {
+        navigateTo('patient-dashboard');
+      }
+    } catch {
+      setError('Something went wrong with Demo Login.');
+    } finally {
+      setIsDemoLoading(false);
     }
   };
 
@@ -221,11 +260,29 @@ export function LoginForm() {
             </p>
 
             {/* Demo credentials hint */}
-            <div className="w-full p-3 rounded-lg bg-emerald-50/80 border border-emerald-100">
-              <p className="text-xs text-emerald-700/70 text-center">
-                <span className="font-semibold text-emerald-700">Demo:</span>{' '}
-                aman@medicare.com / patient123
-              </p>
+            <div className="w-full space-y-2 mt-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 transition-all"
+                onClick={handleDemoLogin}
+                disabled={isDemoLoading || isLoading}
+              >
+                {isDemoLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Demo Login...
+                  </>
+                ) : (
+                  'Quick Demo Login'
+                )}
+              </Button>
+              <div className="w-full p-3 rounded-lg bg-emerald-50/80 border border-emerald-100">
+                <p className="text-xs text-emerald-700/70 text-center">
+                  <span className="font-semibold text-emerald-700">Manual Demo:</span>{' '}
+                  aman@medicare.com / patient123
+                </p>
+              </div>
             </div>
           </CardFooter>
         </Card>
