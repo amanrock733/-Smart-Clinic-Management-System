@@ -7,11 +7,16 @@ export async function POST(request: Request) {
     const role = body.role || 'patient';
     const email = role === 'doctor' ? 'sharma@medicare.com' : 'aman@medicare.com';
 
-    // Attempt to find the default demo user
-    let user = await db.user.findUnique({
-      where: { email },
-      include: { doctor: true, patient: true },
-    });
+    // Attempt to find the default demo user, catch db errors to ensure fallback
+    let user = null;
+    try {
+      user = await db.user.findUnique({
+        where: { email },
+        include: { doctor: true, patient: true },
+      });
+    } catch (dbError) {
+      console.warn('Database error during demo login, falling back to dummy user:', dbError instanceof Error ? dbError.message : String(dbError));
+    }
 
     // If the database isn't seeded for some reason, provide a hardcoded fallback
     if (!user) {
@@ -73,6 +78,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ user: userWithoutPassword, token: `demo_token_${user.id}_${Date.now()}` });
   } catch (error) {
     console.error('Demo Login error:', error);
-    return NextResponse.json({ error: 'Demo Login failed' }, { status: 500 });
+    return NextResponse.json({ error: 'Demo Login failed', details: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }
 }
